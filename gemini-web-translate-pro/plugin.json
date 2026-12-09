@@ -1,0 +1,107 @@
+{
+  "metadata": {
+    "name": "Gemini Web Translate Pro",
+    "author": "skyness0208",
+    "version": 23,
+    "source": "https://gemini.google.com",
+    "description": "Gemini Web Translate Pro v23: Nối phiên thông minh theo từng truyện (tự dọn phiên cũ, rút gọn prompt từ lượt 2, xoay vòng kèm bảng xưng hô, chống retry 1050 thừa), công tắc vá dòng sót chữ Hán độc lập, vượt kiểm duyệt 3 chế độ (Tắt / Phòng tạm / Phiên mới) và 3 mục chọn (Tắt / Google Dịch / Gemini Web) cho Mục lục, Giới thiệu, Khám phá.",
+    "type": "translate",
+    "encrypt": false
+  },
+  "script": {
+    "language": "language.js",
+    "model": "model.js",
+    "style": "style.js",
+    "translate": "translate.js"
+  },
+  "config": {
+    "support_auto_detect": true,
+    "max_length": 20000,
+    "max_line": 5000,
+    "support_url": "https://gemini.google.com",
+    "translate_toc": {
+      "title": "Dịch mục lục (danh sách chương)",
+      "mode": "select",
+      "default": "Google Dịch",
+      "values": [
+        "Tắt",
+        "Google Dịch",
+        "Gemini Web"
+      ]
+    },
+    "translate_detail": {
+      "title": "Dịch giới thiệu & thông tin truyện",
+      "mode": "select",
+      "default": "Google Dịch",
+      "values": [
+        "Tắt",
+        "Google Dịch",
+        "Gemini Web"
+      ]
+    },
+    "translate_discovery": {
+      "title": "Dịch trang khám phá / danh sách truyện",
+      "mode": "select",
+      "default": "Google Dịch",
+      "values": [
+        "Tắt",
+        "Google Dịch",
+        "Gemini Web"
+      ]
+    },
+    "bypass_filter": {
+      "title": "Vượt kiểm duyệt văn học (tránh từ chối với truyện chính trị, tình cảm, 18+)",
+      "mode": "select",
+      "default": "Tắt",
+      "values": [
+        "Tắt",
+        "Bật – Dùng phòng tạm (giữ phiên chính)",
+        "Bật – Chuyển sang phiên mới"
+      ]
+    },
+    "keep_history": {
+      "title": "Nối tiếp cùng 1 đoạn chat trong lịch sử (tắt = mỗi lần dịch tạo 1 lịch sử chat mới)",
+      "mode": "toggle",
+      "default": false
+    },
+    "session_list": {
+      "title": "Danh sách phiên truyện (mỗi tên 1 dòng, chọn ở mục Ngôn ngữ đích khi bật nối lịch sử)",
+      "mode": "input",
+      "format": "text",
+      "default": ""
+    },
+    "reset_history": {
+      "title": "Đặt lại lịch sử chat đang nối tiếp",
+      "mode": "toggle",
+      "default": false
+    },
+    "max_history_turns": {
+      "title": "Số chương tối đa mỗi phiên nối tiếp (tự tóm tắt xưng hô & mở phiên mới, 0 = không giới hạn)",
+      "mode": "input",
+      "format": "number",
+      "default": 20
+    },
+    "strict_no_chinese": {
+      "title": "Chống sót tiếng Trung (tự dịch lại nếu output còn chữ Hán)",
+      "mode": "toggle",
+      "default": true
+    },
+    "patch_in_new_session": {
+      "title": "Vá dòng sót chữ Hán ở phiên mới (Bật = siêu tiết kiệm token; Tắt = vá trong cùng phiên, không tạo chat rác)",
+      "mode": "toggle",
+      "default": true
+    },
+    "chunk_size": {
+      "title": "Số ký tự tối đa mỗi lượt gửi (khuyến nghị 8000 - 12000)",
+      "mode": "input",
+      "format": "number",
+      "default": 9000
+    },
+    "system_prompt": {
+      "title": "Prompt dịch tùy chỉnh",
+      "mode": "input",
+      "format": "text",
+      "default": "Bạn là biên dịch viên tiểu thuyết văn học mạng Trung – Việt chuyên nghiệp. Hãy dịch toàn bộ văn bản sau sang tiếng Việt tự nhiên, mượt mà, giàu cảm xúc, tuyệt đối không mang âm hưởng dịch máy hay văn phong convert.\n\nQUY TẮC BẮT BUỘC:\n1. Văn phong tự thích ứng theo thể loại (Đô thị/Hiện đại/Hệ thống dùng ngôn ngữ đời thường tự nhiên; Cổ đại/Tiên hiệp/Huyền huyễn giữ âm Hán-Việt chuẩn cho cảnh giới, chiêu thức, tông môn).\n2. Xưng hô linh hoạt, nhất quán theo vai vế và quan hệ nhân vật, tránh xưng hô máy móc.\n3. Đảo cấu trúc câu theo đúng ngữ pháp tiếng Việt, thoát ý thành ngữ/từ lóng để đọc không bị sượng.\n4. Tên riêng Trung Quốc dùng Hán-Việt chuẩn; tên/thương hiệu nước ngoài giữ tên gốc.\n5. Dịch đầy đủ từng câu, 100% tiếng Việt, tuyệt đối KHÔNG để sót bất kỳ ký tự tiếng Trung nào, giữ nguyên xuống dòng và chỉ xuất duy nhất nội dung bản dịch."
+    }
+  }
+}
