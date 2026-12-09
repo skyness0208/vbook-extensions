@@ -1,0 +1,107 @@
+name: Build vBook Extensions
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Pack plugins and update root plugin.json
+        env:
+          REPO_SLUG: ${{ github.repository }}
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - << 'PYEOF'
+          import json
+          import os
+          import zipfile
+          from pathlib import Path
+
+          root = Path(".")
+          repo_slug = os.environ["REPO_SLUG"]
+          branch = os.environ["BRANCH_NAME"]
+          owner = repo_slug.split("/")[0]
+          raw_base = f"https://raw.githubusercontent.com/{repo_slug}/{branch}"
+
+          root_manifest_path = root / "plugin.json"
+          if root_manifest_path.exists():
+              existing = json.loads(root_manifest_path.read_text(encoding="utf-8"))
+              repo_meta = existing.get("metadata", {
+                  "author": owner,
+                  "description": f"Kho extension vBook của {owner}"
+              })
+          else:
+              repo_meta = {
+                  "author": owner,
+                  "description": f"Kho extension vBook của {owner}"
+              }
+
+          plugins = []
+          for subdir in sorted(root.iterdir()):
+              if not subdir.is_dir() or subdir.name.startswith("."):
+                  continue
+              inner_json = subdir / "plugin.json"
+              if not inner_json.exists():
+                  continue
+
+              # Rebuild plugin.zip cleanly from plugin.json, icon.png, and src/
+              zip_path = subdir / "plugin.zip"
+              with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  for item in sorted(subdir.rglob("*")):
+                      if item.is_dir():
+                          continue
+                      rel = item.relative_to(subdir)
+                      if rel.name == "plugin.zip" or any(p.startswith(".") for p in rel.parts):
+                          continue
+                      zf.write(item, rel.as_posix())
+
+              data = json.loads(inner_json.read_text(encoding="utf-8"))
+              meta = data.get("metadata", {})
+              entry = {
+                  "name": meta.get("name", subdir.name),
+                  "author": meta.get("author", owner),
+                  "path": f"{raw_base}/{subdir.name}/plugin.zip",
+                  "version": meta.get("version", 1),
+                  "source": meta.get("source", ""),
+                  "icon": f"{raw_base}/{subdir.name}/icon.png",
+                  "description": meta.get("description", ""),
+                  "type": meta.get("type", "novel"),
+                  "locale": meta.get("locale", "vi_VN" if meta.get("type") != "translate" else "global"),
+              }
+              if "tag" in meta:
+                  entry["tag"] = meta["tag"]
+              plugins.append(entry)
+
+          output = {
+              "metadata": repo_meta,
+              "data": plugins,
+          }
+          root_manifest_path.write_text(
+              json.dumps(output, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PYEOF
+
+      - name: Commit and push updated packages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugin.json "*/plugin.zip"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto-build plugin.zip and update plugin.json"
+            git push
+          fi
