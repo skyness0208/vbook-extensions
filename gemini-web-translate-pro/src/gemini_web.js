@@ -852,6 +852,7 @@ function gwParseStreamResponse(rawText) {
     if (!bestText) {
         var err = new Error(errCode ? ("Gemini Web lỗi mã " + errCode) : "Phản hồi rỗng từ Gemini Web (cookie hết hạn hoặc bị giới hạn tạm thời).");
         err.geminiCode = errCode || 0;
+        err.isEmptyResponse = true;
         throw err;
     }
 
