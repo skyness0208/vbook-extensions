@@ -11,8 +11,17 @@ function execute() {
     ];
 
     try {
-        var tokens = gwFetchSessionTokens(false);
-        var models = gwDiscoverAccountModels(tokens, true);
+        var models = [];
+        try {
+            var tokens = gwFetchSessionTokens(false);
+            models = gwDiscoverAccountModels(tokens, true);
+        } catch (eFirst) {}
+
+        if (!models || models.length === 0) {
+            var freshTokens = gwFetchSessionTokens(true);
+            models = gwDiscoverAccountModels(freshTokens, true);
+        }
+
         for (var i = 0; i < models.length; i++) {
             var m = models[i];
             if (m && m.id && m.name) {

@@ -706,7 +706,7 @@ function gwDiscoverAccountInfo(tokens, forceRefresh) {
         if (cached) {
             try {
                 var parsed = JSON.parse(cached);
-                if (parsed && parsed.models && (new Date().getTime() - parsed.ts) < MODELS_TTL_MS) {
+                if (parsed && parsed.models && parsed.models.length > 0 && (new Date().getTime() - parsed.ts) < MODELS_TTL_MS) {
                     return {
                         models: parsed.models,
                         tier: parsed.tier || 0,
@@ -772,12 +772,14 @@ function gwDiscoverAccountInfo(tokens, forceRefresh) {
         return b.rank - a.rank;
     });
 
-    gwStorageSet(STORAGE_MODELS_KEY, JSON.stringify({
-        models: models,
-        tier: tierCode,
-        defaultMode: defaultMode,
-        ts: new Date().getTime()
-    }));
+    if (models.length > 0) {
+        gwStorageSet(STORAGE_MODELS_KEY, JSON.stringify({
+            models: models,
+            tier: tierCode,
+            defaultMode: defaultMode,
+            ts: new Date().getTime()
+        }));
+    }
 
     return {
         models: models,
