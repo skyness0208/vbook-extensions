@@ -11,6 +11,8 @@ var NEUTRAL_PATCH_PREFIX = "[BIÊN DỊCH VĂN HỌC] Đoạn trích dưới đ�
 var SHORT_CONTINUE_PROMPT = "Tiếp tục dịch đoạn sau sang 100% tiếng Việt theo đúng quy tắc, văn phong và xưng hô ở trên (giữ nguyên xuống dòng, chỉ xuất bản dịch):";
 
 var ROLLOVER_SUMMARY_PROMPT = "Phiên dịch sắp được làm mới để tối ưu bộ nhớ. Hãy tóm tắt cực gọn (tối đa 12 gạch đầu dòng, chỉ xuất danh sách, không lời mở đầu): 1) Tên các nhân vật chính và cách xưng hô giữa họ; 2) Các tên riêng, địa danh, cảnh giới, chiêu thức/thuật ngữ quan trọng đã dịch thống nhất ở trên.";
+var SECTION_TOC_PROMPT = "Dịch danh sách tên chương sau sang tiếng Việt tự nhiên, chuẩn Hán-Việt cho tên riêng. Giữ nguyên tuyệt đối số dòng và thứ tự từng dòng, không gộp hay tách dòng, chỉ xuất bản dịch:";
+var SECTION_GENERAL_PROMPT = "Dịch nội dung thông tin truyện sau sang tiếng Việt tự nhiên, giữ nguyên xuống dòng và chỉ xuất duy nhất bản dịch:";
 
 function readConfigString(varName, fallback) {
     try {
@@ -107,6 +109,7 @@ function bypassTranslateRecursive(part, depth, maxDepth, selectedModelId, styleI
     try {
         var gt = googleTranslateFree(part, targetLang || "vi");
         if (gt && String(gt).trim()) {
+            state.gtOk++;
             return gt;
         }
     } catch (eGt) {}
@@ -194,6 +197,14 @@ function isRefusalResponse(outputText, sourceText) {
             if (!sourceText || outputText.length < Math.max(450, sourceText.length * 0.45)) {
                 return true;
             }
+        }
+    }
+    // Phat hien theo dung luong tra loi: ban goc Trung du dai (>= 300 ky tu, >= 100 chu Han)
+    // nhung phan hoi qua ngan (< 50% goc va < 600 ky tu) -> bat moi bien the cau tu choi moi / dich cut
+    if (sourceText && sourceText.length >= 300 && countChineseChars(sourceText) >= 100) {
+        var outLen = outputText.trim().length;
+        if (outLen < 600 && outLen < sourceText.length * 0.5) {
+            return true;
         }
     }
     return false;
@@ -493,9 +504,9 @@ function translateChunkWithGuard(chunk, promptHeader, selectedModelId, styleId, 
 
         // Buoc 2: Chia doi doi xung toi da 3 tang trong phong tam; manh nao sach giu nguyen ban dich, manh nao bi chan moi chia tiep
         if (!bypassSucceeded) {
-            var splitState = { calls: 0, maxCalls: 14, geminiOk: 0, rawLeft: false };
+            var splitState = { calls: 0, maxCalls: 14, geminiOk: 0, gtOk: 0, rawLeft: false };
             var splitResult = bypassTranslateRecursive(chunk, 0, 3, selectedModelId, styleId, sessionKey, targetLang, splitState);
-            if (splitState.geminiOk > 0) {
+            if (splitState.geminiOk > 0 || (!hardBlockedErr && splitState.gtOk > 0)) {
                 cleaned = splitResult;
                 curSession = null;
                 effectiveKeepForPatch = false;
@@ -712,10 +723,12 @@ function execute(text, from, to, source, model, style) {
         var resetHistory = readConfigBool("reset_history", false);
         var strictNoChinese = readConfigBool("strict_no_chinese", true);
         var patchInNewSession = readConfigBool("patch_in_new_session", true);
-        var bypassMode = resolveBypassFilterMode();
+        var bypassMode = isSectionTempChat ? "off" : resolveBypassFilterMode();
         var chunkSize = readConfigNumber("chunk_size", 9000, 1000);
         var maxHistoryTurns = readConfigNumber("max_history_turns", 20, 0);
-        var promptHeader = readConfigString("system_prompt", DEFAULT_PROMPT);
+        var promptHeader = isSectionTempChat
+            ? (source === "tableOfContent" ? SECTION_TOC_PROMPT : SECTION_GENERAL_PROMPT)
+            : readConfigString("system_prompt", DEFAULT_PROMPT);
 
         var rawTo = (to && String(to).trim()) ? String(to).trim() : "vi";
         var sessionKey = "default";
