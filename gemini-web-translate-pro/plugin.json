@@ -2,7 +2,7 @@
   "metadata": {
     "name": "Gemini Web Translate Pro",
     "author": "skyness0208",
-    "version": 31,
+    "version": 32,
     "source": "https://gemini.google.com",
     "description": "Gemini Web Translate Pro v24: Nối phiên thông minh theo từng truyện (tự dọn phiên cũ, rút gọn prompt từ lượt 2, xoay vòng kèm bảng xưng hô, chống retry 1050 thừa), công tắc vá dòng sót chữ Hán độc lập, vượt kiểm duyệt 3 chế độ (Tắt / Phòng tạm / Phiên mới) và 3 mục chọn (Tắt / Google Dịch / Gemini Web) cho Mục lục, Giới thiệu, Khám phá.",
     "type": "translate",
@@ -22,9 +22,10 @@
     "translate_toc": {
       "title": "Dịch mục lục (danh sách chương)",
       "mode": "select",
-      "default": "Google Dịch",
+      "default": "VietPhrase",
       "values": [
         "Tắt",
+        "VietPhrase",
         "Google Dịch",
         "Gemini Web"
       ]
@@ -32,9 +33,10 @@
     "translate_detail": {
       "title": "Dịch giới thiệu & thông tin truyện",
       "mode": "select",
-      "default": "Google Dịch",
+      "default": "VietPhrase",
       "values": [
         "Tắt",
+        "VietPhrase",
         "Google Dịch",
         "Gemini Web"
       ]
@@ -42,9 +44,10 @@
     "translate_discovery": {
       "title": "Dịch trang khám phá / danh sách truyện",
       "mode": "select",
-      "default": "Google Dịch",
+      "default": "VietPhrase",
       "values": [
         "Tắt",
+        "VietPhrase",
         "Google Dịch",
         "Gemini Web"
       ]
@@ -57,6 +60,15 @@
         "Tắt",
         "Bật – Dùng phòng tạm (giữ phiên chính)",
         "Bật – Chuyển sang phiên mới"
+      ]
+    },
+    "bypass_fallback": {
+      "title": "Máy dịch dự phòng cuối (khi chia nhỏ 3 tầng mà Gemini vẫn từ chối)",
+      "mode": "select",
+      "default": "Google Dịch",
+      "values": [
+        "Google Dịch",
+        "VietPhrase"
       ]
     },
     "keep_history": {
