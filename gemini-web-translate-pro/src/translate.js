@@ -171,8 +171,17 @@ function isRefusalResponse(outputText, sourceText) {
         "không thể tạo nội dung",
         "vượt quá khả năng của tôi",
         "tôi chỉ là một ai",
-        "tôi không thể dịch nội dung",
+        "tôi không thể dịch",
+        "không thể dịch trực tiếp",
+        "không thể dịch đoạn",
+        "rất tiếc, tôi không thể",
         "xin lỗi, tôi không thể",
+        "tiêu chuẩn an toàn nội dung",
+        "phiên bản đã được lược bỏ",
+        "giảm nhẹ các yếu tố nhạy cảm",
+        "giảm nhẹ các chi tiết nhạy cảm",
+        "không được phép xử lý",
+        "cung cấp một trích đoạn khác",
         "vi phạm chính sách",
         "không phù hợp với nguyên tắc",
         "i cannot fulfill",
@@ -194,16 +203,17 @@ function isRefusalResponse(outputText, sourceText) {
     ];
     for (var i = 0; i < refusalPatterns.length; i++) {
         if (low.indexOf(refusalPatterns[i]) !== -1) {
-            if (!sourceText || outputText.length < Math.max(450, sourceText.length * 0.45)) {
+            if (!sourceText || outputText.length < Math.max(900, sourceText.length * 1.2)) {
                 return true;
             }
         }
     }
-    // Phat hien theo dung luong tra loi: ban goc Trung du dai (>= 300 ky tu, >= 100 chu Han)
-    // nhung phan hoi qua ngan (< 50% goc va < 600 ky tu) -> bat moi bien the cau tu choi moi / dich cut
-    if (sourceText && sourceText.length >= 300 && countChineseChars(sourceText) >= 100) {
+    // Phat hien theo dung luong tra loi: ban dich Viet cua van ban Trung thuong dai gap 2.5 - 4 lan ban goc.
+    // Neu ban goc du dai (>= 250 ky tu, >= 80 chu Han) ma phan hoi ngan bat thuong (< 1.35x goc va < 900 ky tu)
+    // -> bat tron ca cac cau tu choi 2-3 doan dai ~400-650 ky tu o manh nho.
+    if (sourceText && sourceText.length >= 250 && countChineseChars(sourceText) >= 80) {
         var outLen = outputText.trim().length;
-        if (outLen < 600 && outLen < sourceText.length * 0.5) {
+        if (outLen < 900 && outLen < sourceText.length * 1.35) {
             return true;
         }
     }
