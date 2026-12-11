@@ -488,11 +488,14 @@ function translateChunkWithGuard(chunk, promptHeader, selectedModelId, styleId, 
 
     var res = null;
     var hardBlockedErr = null;
+    var gatewayTimeoutErr = null;
     try {
         res = geminiWebGenerate(sendPrompt, selectedModelId, styleId, keepHistory && !tempChat, tempChat, tempChat ? null : activeSession, sessionKey, fullPromptWithRules, tempChat);
     } catch (eInit) {
         if (bypassEnabled && eInit && eInit.isEmptyResponse && !eInit.httpStatus && eInit.geminiCode !== 1033) {
             hardBlockedErr = eInit;
+        } else if (bypassEnabled && eInit && (eInit.httpStatus === 502 || eInit.httpStatus === 503 || eInit.httpStatus === 504)) {
+            gatewayTimeoutErr = eInit;
         } else {
             throw eInit;
         }
@@ -502,36 +505,38 @@ function translateChunkWithGuard(chunk, promptHeader, selectedModelId, styleId, 
     var curSession = (tempChat || !res) ? null : (toSessionObj(res) || activeSession);
 
     var effectiveKeepForPatch = keepHistory && !tempChat;
-    var refusedInitial = bypassEnabled && (!!hardBlockedErr || isRefusalResponse(cleaned, chunk));
+    var refusedInitial = bypassEnabled && (!!hardBlockedErr || !!gatewayTimeoutErr || isRefusalResponse(cleaned, chunk));
 
     if (refusedInitial) {
         if (keepHistory && !tempChat && bypassMode === "temp_session" && res && res.prevHist) {
             // Khoi phuc ngay phien chinh ve truoc luot bi tu choi de giu phien chinh sach se 100%
             gwRestoreHistory(sessionKey, res.prevHist);
         }
-        // Buoc 1: Cau lenh chuyen ngu trung tinh ngan gon (tranh tu nhac tu khoa nhay cam kich bo loc)
-        var retryBypassPrompt = "Chuyển ngữ nguyên văn đoạn trích văn học sau sang tiếng Việt tự nhiên, sát nghĩa gốc, giữ nguyên xuống dòng và chỉ xuất duy nhất bản dịch:\n\n" + chunk;
-        var useReplaceSession = !!(keepHistory && !tempChat && bypassMode === "new_session");
-        var bypassUseTemp = !useReplaceSession;
         var bypassSucceeded = false;
-        try {
-            var retryBypassRes = geminiWebGenerate(retryBypassPrompt, selectedModelId, styleId, useReplaceSession, true, null, sessionKey, null, bypassUseTemp);
-            if (useReplaceSession && retryBypassRes && retryBypassRes.cid) {
-                // Luon danh dau bypass_only ngay khi phien moi duoc tao (ke ca khi lan thu bypass van bi tu choi)
-                // de chuong tiep theo tu gui lai day du DEFAULT_PROMPT + glossary dung 1 lan
-                gwSetSessionMeta(sessionKey, null, "bypass_only");
-            }
-            var retryBypassCleaned = cleanTranslationOutput(retryBypassRes.text);
-            if (retryBypassCleaned && !isRefusalResponse(retryBypassCleaned, chunk)) {
-                cleaned = retryBypassCleaned;
-                curSession = bypassUseTemp ? null : (toSessionObj(retryBypassRes) || curSession);
-                bypassSucceeded = true;
-                if (keepHistory && !tempChat && bypassMode === "temp_session") {
-                    // Phong tam: khong de luot va dong (neu co) ghi de phien truyen chinh
-                    effectiveKeepForPatch = false;
+        // Buoc 1: Cau lenh chuyen ngu trung tinh ngan gon (bo qua neu luot dau vua dinh HTTP 502/503/504 de nhay thang sang chia nho 3 tang)
+        if (!gatewayTimeoutErr) {
+            var retryBypassPrompt = "Chuyển ngữ nguyên văn đoạn trích văn học sau sang tiếng Việt tự nhiên, sát nghĩa gốc, giữ nguyên xuống dòng và chỉ xuất duy nhất bản dịch:\n\n" + chunk;
+            var useReplaceSession = !!(keepHistory && !tempChat && bypassMode === "new_session");
+            var bypassUseTemp = !useReplaceSession;
+            try {
+                var retryBypassRes = geminiWebGenerate(retryBypassPrompt, selectedModelId, styleId, useReplaceSession, true, null, sessionKey, null, bypassUseTemp);
+                if (useReplaceSession && retryBypassRes && retryBypassRes.cid) {
+                    // Luon danh dau bypass_only ngay khi phien moi duoc tao (ke ca khi lan thu bypass van bi tu choi)
+                    // de chuong tiep theo tu gui lai day du DEFAULT_PROMPT + glossary dung 1 lan
+                    gwSetSessionMeta(sessionKey, null, "bypass_only");
                 }
-            }
-        } catch (eBypass1) {}
+                var retryBypassCleaned = cleanTranslationOutput(retryBypassRes.text);
+                if (retryBypassCleaned && !isRefusalResponse(retryBypassCleaned, chunk)) {
+                    cleaned = retryBypassCleaned;
+                    curSession = bypassUseTemp ? null : (toSessionObj(retryBypassRes) || curSession);
+                    bypassSucceeded = true;
+                    if (keepHistory && !tempChat && bypassMode === "temp_session") {
+                        // Phong tam: khong de luot va dong (neu co) ghi de phien truyen chinh
+                        effectiveKeepForPatch = false;
+                    }
+                }
+            } catch (eBypass1) {}
+        }
 
         // Buoc 2: Chia doi doi xung toi da 3 tang trong phong tam; manh nao sach giu nguyen ban dich, manh nao bi chan moi chia tiep
         if (!bypassSucceeded) {
@@ -543,14 +548,14 @@ function translateChunkWithGuard(chunk, promptHeader, selectedModelId, styleId, 
                 effectiveKeepForPatch = false;
                 bypassSucceeded = true;
                 if (splitState.rawLeft) {
-                    // Co manh day khong qua duoc ca Gemini lan Google Dich -> bo qua buoc chong sot de tranh gui lai ca chuong bi chan
+                    // Co manh day khong qua duoc ca Gemini lan may du phong -> bo qua buoc chong sot de tranh gui lai ca chuong bi chan
                     return { text: cleaned, session: null };
                 }
             }
         }
 
-        if (!bypassSucceeded && hardBlockedErr) {
-            throw hardBlockedErr;
+        if (!bypassSucceeded && (hardBlockedErr || gatewayTimeoutErr)) {
+            throw (hardBlockedErr || gatewayTimeoutErr);
         }
     } else if (keepHistory && !tempChat && res && res.cid) {
         gwSetSessionMeta(sessionKey, null, promptSig);
