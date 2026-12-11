@@ -2,9 +2,9 @@
   "metadata": {
     "name": "Gemini Web Translate Pro",
     "author": "skyness0208",
-    "version": 33,
+    "version": 34,
     "source": "https://gemini.google.com",
-    "description": "Gemini Web Translate Pro v33: Nối phiên thông minh theo từng truyện (tự dọn phiên cũ, rút gọn prompt, xoay vòng kèm bảng xưng hô), vá dòng sót chữ Hán độc lập, vượt kiểm duyệt 3 chế độ (Tắt / Phòng tạm / Phiên mới) chia nhỏ 3 tầng kèm máy dịch dự phòng cuối (Google Dịch / VietPhrase), và 4 lựa chọn (Tắt / VietPhrase / Google Dịch / Gemini Web) cho Mục lục, Giới thiệu, Khám phá.",
+    "description": "Gemini Web Translate Pro v34: Nối phiên thông minh theo từng truyện (tự dọn phiên cũ, rút gọn prompt, xoay vòng kèm bảng xưng hô), vá dòng sót chữ Hán độc lập, vượt kiểm duyệt 3 chế độ (Tắt / Phòng tạm / Phiên mới) chia nhỏ 3 tầng kèm máy dịch dự phòng cuối (Google Dịch / VietPhrase), và 4 lựa chọn (Tắt / VietPhrase / Google Dịch / Gemini Web) cho Mục lục, Giới thiệu, Khám phá.",
     "type": "translate",
     "encrypt": false
   },
