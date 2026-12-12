@@ -14,34 +14,50 @@ var ROLLOVER_SUMMARY_PROMPT = "Phiên dịch sắp được làm mới để t�
 var SECTION_TOC_PROMPT = "Dịch danh sách tên chương sau sang tiếng Việt tự nhiên, chuẩn Hán-Việt cho tên riêng. Giữ nguyên tuyệt đối số dòng và thứ tự từng dòng, không gộp hay tách dòng, chỉ xuất bản dịch:";
 var SECTION_GENERAL_PROMPT = "Dịch nội dung thông tin truyện sau sang tiếng Việt tự nhiên, giữ nguyên xuống dòng và chỉ xuất duy nhất bản dịch:";
 
-function readConfigString(varName, fallback) {
+function readConfigRaw(varName) {
     try {
-        var val = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
-        if (val !== null && val !== undefined && String(val).trim() !== "") {
-            return String(val).trim();
+        if (typeof localConfig !== "undefined" && localConfig && typeof localConfig.getItem === "function") {
+            var dynVal = localConfig.getItem(varName);
+            if (dynVal !== null && dynVal !== undefined) {
+                return dynVal;
+            }
         }
     } catch (e) {}
+    try {
+        var staticVal = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
+        if (staticVal !== null && staticVal !== undefined) {
+            return staticVal;
+        }
+    } catch (e2) {}
+    return null;
+}
+
+function readConfigString(varName, fallback) {
+    var val = readConfigRaw(varName);
+    if (val !== null && val !== undefined && String(val).trim() !== "") {
+        return String(val).trim();
+    }
     return fallback;
 }
 
 function readConfigBool(varName, fallback) {
-    try {
-        var val = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
-        if (val !== null && val !== undefined) {
-            if (typeof val === "boolean") return val;
-            return String(val).toLowerCase() === "true";
-        }
-    } catch (e) {}
+    var val = readConfigRaw(varName);
+    if (val !== null && val !== undefined) {
+        if (typeof val === "boolean") return val;
+        var s = String(val).trim().toLowerCase();
+        if (s === "true") return true;
+        if (s === "false") return false;
+    }
     return fallback;
 }
 
 function readConfigNumber(varName, fallback, minVal) {
     var minAllowed = (typeof minVal === "number") ? minVal : 1000;
-    try {
-        var val = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
+    var val = readConfigRaw(varName);
+    if (val !== null && val !== undefined && String(val).trim() !== "") {
         var n = parseInt(val, 10);
         if (!isNaN(n) && n >= minAllowed) return n;
-    } catch (e) {}
+    }
     return fallback;
 }
 
@@ -687,60 +703,52 @@ function translateChunkWithGuard(chunk, promptHeader, selectedModelId, styleId, 
 }
 
 function resolveBypassFilterMode() {
-    try {
-        var val = eval("typeof bypass_filter !== 'undefined' ? bypass_filter : null");
-        if (val !== null && val !== undefined) {
-            if (typeof val === "boolean") return val ? "temp_session" : "off";
-            var s = String(val).trim().toLowerCase();
-            if (!s || s === "false" || s === "off" || s === "tắt" || s === "tat") return "off";
-            if (s === "true" || s === "temp_session" || s.indexOf("phòng tạm") !== -1 || s.indexOf("phong tam") !== -1 || s.indexOf("giữ phiên") !== -1 || s.indexOf("giu phien") !== -1) {
-                return "temp_session";
-            }
-            if (s === "new_session" || s.indexOf("phiên mới") !== -1 || s.indexOf("phien moi") !== -1 || s.indexOf("chuyển sang") !== -1 || s.indexOf("chuyen sang") !== -1) {
-                return "new_session";
-            }
-            if (s.indexOf("bật") !== -1 || s.indexOf("bat") !== -1) return "temp_session";
+    var val = readConfigRaw("bypass_filter");
+    if (val !== null && val !== undefined) {
+        if (typeof val === "boolean") return val ? "temp_session" : "off";
+        var s = String(val).trim().toLowerCase();
+        if (!s || s === "false" || s === "off" || s === "tắt" || s === "tat") return "off";
+        if (s === "true" || s === "temp_session" || s.indexOf("phòng tạm") !== -1 || s.indexOf("phong tam") !== -1 || s.indexOf("giữ phiên") !== -1 || s.indexOf("giu phien") !== -1) {
+            return "temp_session";
         }
-    } catch (e) {}
+        if (s === "new_session" || s.indexOf("phiên mới") !== -1 || s.indexOf("phien moi") !== -1 || s.indexOf("chuyển sang") !== -1 || s.indexOf("chuyen sang") !== -1) {
+            return "new_session";
+        }
+        if (s.indexOf("bật") !== -1 || s.indexOf("bat") !== -1) return "temp_session";
+    }
     return "off";
 }
 
 function resolveBypassSplitDepth() {
-    try {
-        var val = eval("typeof bypass_split_depth !== 'undefined' ? bypass_split_depth : null");
-        if (val !== null && val !== undefined) {
-            var m = String(val).trim().match(/^[0-3]/);
-            if (m) return parseInt(m[0], 10);
-        }
-    } catch (e) {}
+    var val = readConfigRaw("bypass_split_depth");
+    if (val !== null && val !== undefined) {
+        var m = String(val).trim().match(/^[0-3]/);
+        if (m) return parseInt(m[0], 10);
+    }
     return 3;
 }
 
 function resolveBypassFallbackMode() {
-    try {
-        var val = eval("typeof bypass_fallback !== 'undefined' ? bypass_fallback : null");
-        if (val !== null && val !== undefined) {
-            var s = String(val).trim().toLowerCase();
-            if (s.indexOf("vietphrase") !== -1 || s === "vp" || s === "qt") {
-                return "vietphrase";
-            }
+    var val = readConfigRaw("bypass_fallback");
+    if (val !== null && val !== undefined) {
+        var s = String(val).trim().toLowerCase();
+        if (s.indexOf("vietphrase") !== -1 || s === "vp" || s === "qt") {
+            return "vietphrase";
         }
-    } catch (e) {}
+    }
     return "google";
 }
 
 function resolveSectionTranslateMode(varName, fallbackMode) {
-    try {
-        var val = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
-        if (val !== null && val !== undefined) {
-            if (typeof val === "boolean") return val ? "gemini" : "off";
-            var s = String(val).trim().toLowerCase();
-            if (!s || s === "false" || s === "tắt" || s === "tat" || s === "off") return "off";
-            if (s.indexOf("vietphrase") !== -1 || s === "vp" || s === "qt") return "vietphrase";
-            if (s.indexOf("google") !== -1) return "google";
-            if (s === "true" || s.indexOf("gemini") !== -1) return "gemini";
-        }
-    } catch (e) {}
+    var val = readConfigRaw(varName);
+    if (val !== null && val !== undefined) {
+        if (typeof val === "boolean") return val ? "gemini" : "off";
+        var s = String(val).trim().toLowerCase();
+        if (!s || s === "false" || s === "tắt" || s === "tat" || s === "off") return "off";
+        if (s.indexOf("vietphrase") !== -1 || s === "vp" || s === "qt") return "vietphrase";
+        if (s.indexOf("google") !== -1) return "google";
+        if (s === "true" || s.indexOf("gemini") !== -1) return "gemini";
+    }
     return fallbackMode;
 }
 

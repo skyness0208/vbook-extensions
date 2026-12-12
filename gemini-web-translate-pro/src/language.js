@@ -1,21 +1,37 @@
-function readLangConfigBool(varName, fallback) {
+function readLangConfigRaw(varName) {
     try {
-        var val = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
-        if (val !== null && val !== undefined) {
-            if (typeof val === "boolean") return val;
-            return String(val).toLowerCase() === "true";
+        if (typeof localConfig !== "undefined" && localConfig && typeof localConfig.getItem === "function") {
+            var dynVal = localConfig.getItem(varName);
+            if (dynVal !== null && dynVal !== undefined) {
+                return dynVal;
+            }
         }
     } catch (e) {}
+    try {
+        var staticVal = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
+        if (staticVal !== null && staticVal !== undefined) {
+            return staticVal;
+        }
+    } catch (e2) {}
+    return null;
+}
+
+function readLangConfigBool(varName, fallback) {
+    var val = readLangConfigRaw(varName);
+    if (val !== null && val !== undefined) {
+        if (typeof val === "boolean") return val;
+        var s = String(val).trim().toLowerCase();
+        if (s === "true") return true;
+        if (s === "false") return false;
+    }
     return fallback;
 }
 
 function readLangConfigString(varName, fallback) {
-    try {
-        var val = eval("typeof " + varName + " !== 'undefined' ? " + varName + " : null");
-        if (val !== null && val !== undefined && String(val).trim() !== "") {
-            return String(val);
-        }
-    } catch (e) {}
+    var val = readLangConfigRaw(varName);
+    if (val !== null && val !== undefined && String(val).trim() !== "") {
+        return String(val);
+    }
     return fallback;
 }
 
