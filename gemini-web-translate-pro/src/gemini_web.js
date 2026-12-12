@@ -136,10 +136,17 @@ function gwWithMapLock(fn) {
 // Chi xoa lich su DUNG 1 LAN khi nguoi dung vua gat nut reset_history tu Tat -> Bat
 // (tranh bay toggle trong vBook bi quen tat lam xoa lich su moi chuong)
 function gwHandleResetHistoryToggle(resetHistoryEnabled, sessionKey) {
+    var emptyCidToDelete = "";
     gwWithMapLock(function () {
         var applied = gwStorageGet(STORAGE_RESET_STATE_KEY);
         if (resetHistoryEnabled) {
             if (applied !== "1") {
+                var k = gwNormalizeSessionKey(sessionKey);
+                var map = gwReadHistoryMap();
+                var prev = map[k];
+                if (prev && prev.cid && (!prev.turns || prev.turns === 0)) {
+                    emptyCidToDelete = prev.cid;
+                }
                 gwClearHistoryUnsafe(sessionKey, false);
                 gwStorageSet(STORAGE_RESET_STATE_KEY, "1");
             }
@@ -147,6 +154,9 @@ function gwHandleResetHistoryToggle(resetHistoryEnabled, sessionKey) {
             gwStorageSet(STORAGE_RESET_STATE_KEY, "0");
         }
     });
+    if (emptyCidToDelete) {
+        gwDeleteConversationBestEffort(emptyCidToDelete);
+    }
 }
 
 function gwNextReqId() {
@@ -864,6 +874,38 @@ function gwParseStreamResponse(rawText) {
     };
 }
 
+function gwDeleteConversationBestEffort(cid, tokensOpt) {
+    if (!cid || !String(cid).trim()) return false;
+    try {
+        var tokens = tokensOpt || gwFetchSessionTokens(false);
+        if (!tokens || !tokens.snlm0e) return false;
+        var reqId = gwNextReqId();
+        var q = [
+            "rpcids=GzXR5e",
+            "source-path=%2Fapp",
+            "hl=vi",
+            "_reqid=" + reqId,
+            "rt=c"
+        ];
+        if (tokens.bl) q.push("bl=" + encodeURIComponent(tokens.bl));
+        if (tokens.fsid) q.push("f.sid=" + encodeURIComponent(tokens.fsid));
+        var url = GEMINI_BATCH_URL + "?" + q.join("&");
+        var fReq = JSON.stringify([[["GzXR5e", JSON.stringify([String(cid).trim()]), null, "generic"]]]);
+        var bodyStr = gwFormEncode({
+            "f.req": fReq,
+            "at": tokens.snlm0e
+        });
+        var res = fetch(url, {
+            method: "POST",
+            headers: gwBaseHeaders(true),
+            body: bodyStr
+        });
+        return !!(res && res.ok);
+    } catch (e) {
+        return false;
+    }
+}
+
 function gwSendStream(prompt, tokens, modelObj, styleId, tierCode, keepHistory, forceNewChat, explicitSession, sessionKey, fallbackFullPrompt, isTempChat) {
     var tempChat = !!isTempChat;
     var prevHistSnapshot = (keepHistory && !tempChat) ? gwLoadHistory(sessionKey) : null;
@@ -966,7 +1008,7 @@ function gwSendStream(prompt, tokens, modelObj, styleId, tierCode, keepHistory, 
     return parsed;
 }
 
-function geminiWebGenerate(prompt, selectedModelId, styleId, keepHistory, forceNewChat, explicitSession, sessionKey, fallbackFullPrompt, isTempChat) {
+function geminiWebGenerate(prompt, selectedModelId, styleId, keepHistory, forceNewChat, explicitSession, sessionKey, fallbackFullPrompt, isTempChat, seedOptions) {
     var tempChat = !!isTempChat;
     var useLock = !!(keepHistory && !forceNewChat && !tempChat);
     var lockOwner = useLock ? gwUuid4() : "";
@@ -1009,9 +1051,23 @@ function geminiWebGenerate(prompt, selectedModelId, styleId, keepHistory, forceN
                     }
                     // Chi xoa & mo phien moi neu khong phai luot va dong/explicitSession khong co fallbackFullPrompt
                     if (!(explicitSession && explicitSession.cid) || fallbackFullPrompt) {
+                        // Neu phien cu bi hong 1050 ma chua co noi dung truyen (turns === 0) -> xoa phong rong tren Gemini Web
+                        if (triedHist && triedHist.cid && (!triedHist.turns || triedHist.turns === 0)) {
+                            gwDeleteConversationBestEffort(triedHist.cid, tokens);
+                        }
                         // Giu lai glossary (bang xung ho) khi phien bi loi 1050 phai mo phien moi
                         gwClearHistory(sessionKey, true);
                         try {
+                            if (seedOptions && seedOptions.seedPrompt) {
+                                var seedRes = gwSendStream(seedOptions.seedPrompt, tokens, modelObj, styleId, accountInfo.tier, true, true, null, sessionKey, null, false);
+                                if (seedRes && seedRes.cid) {
+                                    gwSaveHistory(seedRes.cid, seedRes.rid, seedRes.rcid, modelObj ? (modelObj.id || "") : "", 0, sessionKey);
+                                    if (seedOptions.promptSig) {
+                                        gwSetSessionMeta(sessionKey, null, seedOptions.promptSig);
+                                    }
+                                }
+                                return gwSendStream(prompt, tokens, modelObj, styleId, accountInfo.tier, keepHistory, false, null, sessionKey, null, false);
+                            }
                             var resetPrompt = fallbackFullPrompt || prompt;
                             return gwSendStream(resetPrompt, tokens, modelObj, styleId, accountInfo.tier, keepHistory, true, null, sessionKey, fallbackFullPrompt, false);
                         } catch (e2) {
@@ -1027,7 +1083,7 @@ function geminiWebGenerate(prompt, selectedModelId, styleId, keepHistory, forceN
                     i = -1;
                     continue;
                 }
-                if (!retriedTransient && e.geminiCode !== 1050 && e.httpStatus !== 400 && e.httpStatus !== 401 && e.httpStatus !== 403) {
+                if (!retriedTransient && e.geminiCode !== 1050 && e.httpStatus !== 400 && e.httpStatus !== 401 && e.httpStatus !== 403 && e.httpStatus !== 502 && e.httpStatus !== 503 && e.httpStatus !== 504) {
                     retriedTransient = true;
                     gwSleepMs(1200);
                     i--;
