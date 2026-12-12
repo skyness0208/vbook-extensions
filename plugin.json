@@ -8,10 +8,10 @@
       "name": "Gemini Web Translate Pro",
       "author": "skyness0208",
       "path": "https://raw.githubusercontent.com/skyness0208/vbook-extensions/main/gemini-web-translate-pro/plugin.zip",
-      "version": 39,
+      "version": 40,
       "source": "https://gemini.google.com",
       "icon": "https://raw.githubusercontent.com/skyness0208/vbook-extensions/main/gemini-web-translate-pro/icon.png",
-      "description": "Gemini Web Translate Pro v39 (nền v30 ổn định): Phiên mồi sạch khép kín cho mọi điểm mở phiên (tạo mới, xoay vòng kèm bảng xưng hô, đặt lại lịch sử, lỗi 1050, chuyển phiên mới), tự xóa phòng rỗng (turns=0) trên Gemini Web, bỏ gọi lặp 502/503/504, tùy chỉnh số tầng chia nhỏ (0–3 tầng) kèm Prompt tách mảnh và máy dịch dự phòng cuối (Google Dịch / VietPhrase), gộp bối cảnh văn học vào Prompt tổng, và 4 lựa chọn (Tắt / VietPhrase / Google Dịch / Gemini Web) cho Mục lục, Giới thiệu, Khám phá.",
+      "description": "Gemini Web Translate Pro v40 (nền v30 ổn định): Cài đặt động ẩn/hiện tự động theo nhóm (Vượt kiểm duyệt, Nối lịch sử, Chống sót tiếng Trung), phiên mồi sạch khép kín cho mọi điểm mở phiên, tự xóa phòng rỗng trên Gemini Web, bỏ gọi lặp 502/503/504, tùy chỉnh 0–3 tầng tách mảnh kèm Prompt tách và máy dịch dự phòng cuối, gộp bối cảnh văn học vào Prompt tổng, và 4 lựa chọn (Tắt / VietPhrase / Google Dịch / Gemini Web) cho Mục lục, Giới thiệu, Khám phá.",
       "type": "translate",
       "locale": "global"
     }
