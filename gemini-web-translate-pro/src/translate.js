@@ -858,10 +858,18 @@ function execute(text, from, to, source, model, style) {
     var detailMode = resolveSectionTranslateMode("translate_detail", "vietphrase");
     var discoveryMode = resolveSectionTranslateMode("translate_discovery", "vietphrase");
 
+    var srcTag = (source !== null && source !== undefined) ? String(source).trim() : "";
     var sectionMode = null;
-    if (source === "tableOfContent") sectionMode = tocMode;
-    else if (source === "detail") sectionMode = detailMode;
-    else if (source === "discovery") sectionMode = discoveryMode;
+    if (srcTag === "chapterContent") {
+        sectionMode = null;
+    } else if (srcTag === "tableOfContent") {
+        sectionMode = tocMode;
+    } else if (srcTag === "detail") {
+        sectionMode = detailMode;
+    } else {
+        // discovery, home, explore, search, video, hoac khong gan nhan ("") -> di theo che do Trang kham pha (mac dinh VietPhrase)
+        sectionMode = discoveryMode;
+    }
 
     if (sectionMode === "off") {
         return Response.success(text);
