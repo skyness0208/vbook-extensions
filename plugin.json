@@ -5,6 +5,17 @@
   },
   "data": [
     {
+      "name": "Gemini Web AI",
+      "author": "skyness0208",
+      "path": "https://raw.githubusercontent.com/skyness0208/vbook-extensions/main/gemini-web-ai/plugin.zip",
+      "version": 3,
+      "source": "https://gemini.google.com",
+      "icon": "https://raw.githubusercontent.com/skyness0208/vbook-extensions/main/gemini-web-ai/icon.png",
+      "description": "Trợ lý AI dùng tài khoản Gemini Web (không cần API key). Chạy 100% trong Cuộc trò chuyện tạm thời, tự quét model (hỗ trợ Helium/Neon/Carbon) và hỗ trợ công cụ đọc truyện của vBook. Đăng nhập gemini.google.com trong trình duyệt vBook trước khi dùng.",
+      "type": "ai",
+      "locale": "global"
+    },
+    {
       "name": "Gemini Web Translate Pro",
       "author": "skyness0208",
       "path": "https://raw.githubusercontent.com/skyness0208/vbook-extensions/main/gemini-web-translate-pro/plugin.zip",
