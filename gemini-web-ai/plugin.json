@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "name": "Gemini Web AI",
+    "author": "skyness0208",
+    "version": 3,
+    "source": "https://gemini.google.com",
+    "description": "Trợ lý AI dùng tài khoản Gemini Web (không cần API key). Chạy 100% trong Cuộc trò chuyện tạm thời, tự quét model (hỗ trợ Helium/Neon/Carbon) và hỗ trợ công cụ đọc truyện của vBook. Đăng nhập gemini.google.com trong trình duyệt vBook trước khi dùng.",
+    "locale": "global",
+    "regexp": "",
+    "type": "ai",
+    "nsfw": false,
+    "encrypt": false
+  },
+  "script": {
+    "config": "config.js",
+    "chatStream": "chat_stream.js"
+  },
+  "config": {
+    "support_url": "https://gemini.google.com"
+  },
+  "actions": {
+    "test_chat": {
+      "name": "Kiểm tra kết nối & gửi thử",
+      "description": "Gửi thử 1 tin nhắn ngắn qua Cuộc trò chuyện tạm thời và báo thời gian từng bước (hoặc lỗi cụ thể nếu có).",
+      "script": "test_chat.js"
+    },
+    "refresh_models": {
+      "name": "Quét lại danh sách model Gemini",
+      "description": "Làm mới phiên đăng nhập và quét lại các model khả dụng trên tài khoản Gemini Web của bạn.",
+      "script": "refresh_models.js"
+    }
+  }
+}
