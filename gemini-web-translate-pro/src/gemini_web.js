@@ -408,7 +408,7 @@ function gwInferModeCategory(name) {
     if (s.indexOf("neon") !== -1 || s.indexOf("pro") !== -1) return 3;
     if (s.indexOf("thinking") !== -1 || s.indexOf("reason") !== -1) return 2;
     if (s.indexOf("lite") !== -1) return 6;
-    return 1; // Fast / Hydrogen / Flash
+    return 1; // Fast / Helium / Hydrogen / Flash
 }
 
 // Ma cap do tu duy chuan giao thuc Gemini Web (payload[24] / inner[80] / header[15]):
@@ -493,6 +493,7 @@ function gwScoreModelName(name) {
     if (s.indexOf("argon") !== -1 || s.indexOf("neon") !== -1) return 94;
     if (s.indexOf("pro") !== -1) return 90;
     if (s.indexOf("thinking") !== -1) return 82;
+    if (s.indexOf("helium") !== -1) return 78;
     if (s.indexOf("hydrogen") !== -1) return 75;
     if (s.indexOf("flash-lite") !== -1 || s.indexOf("lite") !== -1) return 40;
     if (s.indexOf("flash") !== -1 || s.indexOf("fast") !== -1) return 65;
@@ -509,7 +510,7 @@ function gwIsValidModelLabel(str) {
     if (s.length < 3 || s.length > 48) return false;
     if (/^https?:\/\//i.test(s) || /^c_|^r_|^rc_/.test(s)) return false;
     if (!/^[a-zA-Z0-9\s\.\-\(\)\+\u00C0-\u024F\u1E00-\u1EFF]+$/.test(s)) return false;
-    return /(gemini|flash|pro|thinking|fast|ultra|hydrogen|neon|argon|carbon|gemma)/i.test(s);
+    return /(gemini|flash|pro|thinking|fast|ultra|helium|hydrogen|neon|argon|carbon|gemma)/i.test(s);
 }
 
 // Chi kiem tra chuoi upsell / khoa ro rang (TUYET DOI KHONG coi boolean false la khoa,
@@ -637,7 +638,7 @@ function gwExtractPolicyChatModes(payload24) {
 }
 
 function gwIsModeAllowedForTier(modeNum, label, tierCode) {
-    // tier 1 = Free, tier 4 = Google AI Plus: chi mo khoa Auto / Fast / Hydrogen / Flash-Lite
+    // tier 1 = Free, tier 4 = Google AI Plus: chi mo khoa Auto / Fast / Helium / Hydrogen / Flash-Lite
     // (4 Neon [mode 3] va 4 Carbon/Argon [mode 8] bi khoa tren Free va Plus)
     if (tierCode === 1 || tierCode === 4) {
         if (modeNum === 3 || modeNum === 8) return false;
