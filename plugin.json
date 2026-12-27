@@ -25,6 +25,17 @@
       "description": "Gemini Web Translate Pro v41 (nền v30 ổn định): Cài đặt động ẩn/hiện tự động theo nhóm, chỉ gọi Gemini Web cho nội dung chương truyện (mọi màn hình ngoài chương kể cả khám phá/video/không gắn nhãn tự chạy theo VietPhrase tránh tốn hạn mức), phiên mồi sạch khép kín, tự xóa phòng rỗng, bỏ gọi lặp 502/503/504, tùy chỉnh 0–3 tầng tách mảnh kèm Prompt tách và máy dịch dự phòng cuối.",
       "type": "translate",
       "locale": "global"
+    },
+    {
+      "name": "AI Vẽ Minh Họa",
+      "author": "skyness0208",
+      "path": "https://raw.githubusercontent.com/skyness0208/vbook-extensions/main/vbook-image-ai/plugin.zip",
+      "version": 7,
+      "source": "https://gemini.google.com",
+      "icon": "https://raw.githubusercontent.com/skyness0208/vbook-extensions/main/vbook-image-ai/icon.png",
+      "description": "Vẽ ảnh minh họa đoạn truyện ngay trong Trợ lý AI của vBook. Hỗ trợ vẽ trực tiếp qua Gemini Web (miễn phí theo tài khoản Google đăng nhập trên vBook), Smart Free (Gemini chữ Free -> Pollinations), Gemini API (Billing), OpenAI-compatible và Pollinations thuần.",
+      "type": "ai",
+      "locale": "vi_VN"
     }
   ]
 }
