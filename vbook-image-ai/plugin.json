@@ -1,0 +1,102 @@
+{
+  "metadata": {
+    "name": "AI Vẽ Minh Họa",
+    "author": "skyness0208",
+    "version": 7,
+    "source": "https://gemini.google.com",
+    "description": "Vẽ ảnh minh họa đoạn truyện ngay trong Trợ lý AI của vBook. Hỗ trợ vẽ trực tiếp qua Gemini Web (miễn phí theo tài khoản Google đăng nhập trên vBook), Smart Free (Gemini chữ Free -> Pollinations), Gemini API (Billing), OpenAI-compatible và Pollinations thuần.",
+    "locale": "vi_VN",
+    "regexp": "",
+    "type": "ai",
+    "nsfw": false,
+    "encrypt": false
+  },
+  "script": {
+    "chatStream": "chat_stream.js"
+  },
+  "config": {
+    "model": {
+      "title": "Tỉ lệ ảnh",
+      "subtitle": "Chọn tỉ lệ khung hình ngay dưới khung chat Trợ lý AI",
+      "default": "16:9",
+      "values": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4"
+      ],
+      "mode": "select",
+      "format": "single"
+    },
+    "provider": {
+      "title": "Nguồn vẽ ảnh",
+      "subtitle": "gemini_web: Vẽ trực tiếp qua Gemini Web (miễn phí, dùng phiên đăng nhập Google trên vBook) | smart_free: Gemini chữ Free -> Pollinations | gemini: Gemini API (cần Billing) | openai_compat: API OpenAI/proxy | pollinations: không cần key",
+      "default": "gemini_web",
+      "values": [
+        "gemini_web",
+        "smart_free",
+        "gemini",
+        "openai_compat",
+        "pollinations"
+      ],
+      "mode": "select",
+      "format": "single"
+    },
+    "style": {
+      "title": "Phong cách hình ảnh",
+      "subtitle": "Nhập prompt phong cách hình ảnh bạn muốn (để trống nếu muốn tự do). Mặc định theo nét vẽ manhua/anime 2D tiểu thuyết Trung Quốc, phủ sương mờ ảo (không phải ảnh chụp thật).",
+      "default": "2D Chinese manhua and danmei webnovel anime illustration, Korean manhwa aesthetic, stylized anime facial proportions with sharp slender jawline and delicate eyes, fine soft lineart, porcelain-pale smooth airbrushed skin with subtle blush, soft wispy hair, dreamy hazy misty atmosphere, muted warm vintage tones, painterly digital art, NOT a photograph, NOT photorealistic, no real-life people",
+      "mode": "input",
+      "format": "text"
+    },
+    "gw_delete_chat": {
+      "title": "Tự xóa lịch sử chat Gemini Web sau khi vẽ",
+      "subtitle": "Bật (true) để tự dọn đoạn chat tạo ảnh trên gemini.google.com sau khi lấy xong ảnh, tránh rác thanh lịch sử.",
+      "default": "true",
+      "values": [
+        "true",
+        "false"
+      ],
+      "mode": "select",
+      "format": "single"
+    },
+    "gw_cookie": {
+      "title": "Cookie Gemini Web thủ công (tùy chọn)",
+      "subtitle": "Để trống để tự dùng phiên đăng nhập gemini.google.com sẵn có trên vBook. Chỉ dán chuỗi Cookie khi cần ghi đè.",
+      "default": "",
+      "mode": "input",
+      "format": "text"
+    },
+    "api_key": {
+      "title": "API Keys",
+      "subtitle": "Chỉ cần cho smart_free / gemini / openai_compat (không cần cho gemini_web). Hỗ trợ nhiều key tự xoay vòng.",
+      "default": "",
+      "mode": "list",
+      "format": "text"
+    },
+    "gemini_model": {
+      "title": "Model Gemini (chỉ cho chế độ gemini có Billing)",
+      "subtitle": "Ví dụ: gemini-2.5-flash-image hoặc gemini-3.1-flash-image",
+      "default": "gemini-2.5-flash-image",
+      "mode": "input",
+      "format": "text"
+    },
+    "api_base": {
+      "title": "Custom API Base URL (chỉ cho openai_compat)",
+      "subtitle": "Ví dụ: https://api.openai.com/v1 hoặc URL proxy của bạn",
+      "default": "",
+      "mode": "input",
+      "format": "text"
+    },
+    "image_model": {
+      "title": "Model tạo ảnh (chỉ cho openai_compat)",
+      "subtitle": "Ví dụ: gpt-image-1, dall-e-3, flux...",
+      "default": "gpt-image-1",
+      "mode": "input",
+      "format": "text"
+    },
+    "required_api_key": false,
+    "support_url": "https://gemini.google.com/app"
+  }
+}
