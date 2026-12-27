@@ -2,7 +2,7 @@
   "metadata": {
     "name": "AI Vẽ Minh Họa",
     "author": "skyness0208",
-    "version": 7,
+    "version": 8,
     "source": "https://gemini.google.com",
     "description": "Vẽ ảnh minh họa đoạn truyện ngay trong Trợ lý AI của vBook. Hỗ trợ vẽ trực tiếp qua Gemini Web (miễn phí theo tài khoản Google đăng nhập trên vBook), Smart Free (Gemini chữ Free -> Pollinations), Gemini API (Billing), OpenAI-compatible và Pollinations thuần.",
     "locale": "vi_VN",
