@@ -1,4 +1,4 @@
-// AI Vẽ Minh Họa v5 cho vBook (Type: ai / chatStream)
+// AI Vẽ Minh Họa v8 cho vBook (Type: ai / chatStream)
 // Hỗ trợ 5 chế độ:
 //  1) gemini_web    : Kết nối trực tiếp Gemini Web (gemini.google.com) bằng phiên đăng nhập Google trên vBook
 //  2) smart_free    : Dùng Gemini chữ Free (Google AI Studio) chuyển đoạn truyện tiếng Việt
@@ -387,6 +387,52 @@ function detectImageMimeFromBinary(binStr) {
     return "";
 }
 
+function byteArrayToBase64(bytes) {
+    var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    var out = [];
+    var len = bytes.length;
+    for (var i = 0; i < len; i += 3) {
+        var b0 = bytes[i] & 0xFF;
+        var has1 = (i + 1) < len;
+        var has2 = (i + 2) < len;
+        var b1 = has1 ? (bytes[i + 1] & 0xFF) : 0;
+        var b2 = has2 ? (bytes[i + 2] & 0xFF) : 0;
+        var triple = (b0 << 16) | (b1 << 8) | b2;
+
+        out.push(chars.charAt((triple >> 18) & 63));
+        out.push(chars.charAt((triple >> 12) & 63));
+        out.push(has1 ? chars.charAt((triple >> 6) & 63) : "=");
+        out.push(has2 ? chars.charAt(triple & 63) : "=");
+    }
+    return out.join("");
+}
+
+function detectImageMimeFromBytes(bytes) {
+    if (!bytes || bytes.length < 12) return "";
+    var c0 = bytes[0] & 0xFF;
+    var c1 = bytes[1] & 0xFF;
+    var c2 = bytes[2] & 0xFF;
+    var c3 = bytes[3] & 0xFF;
+    if (c0 === 0xFF && c1 === 0xD8 && c2 === 0xFF) return "image/jpeg";
+    if (c0 === 0x89 && c1 === 0x50 && c2 === 0x4E && c3 === 0x47) return "image/png";
+    if (c0 === 0x47 && c1 === 0x49 && c2 === 0x46 && c3 === 0x38) return "image/gif";
+    if (c0 === 0x52 && c1 === 0x49 && c2 === 0x46 && c3 === 0x46
+        && (bytes[8] & 0xFF) === 0x57 && (bytes[9] & 0xFF) === 0x45
+        && (bytes[10] & 0xFF) === 0x42 && (bytes[11] & 0xFF) === 0x50) {
+        return "image/webp";
+    }
+    return "";
+}
+
+function gwStripAlrParam(url) {
+    if (!url) return "";
+    return String(url)
+        .replace(/([?&])alr=yes(&|$)/i, function(_, p1, p2) {
+            return p2 === "&" ? p1 : "";
+        })
+        .replace(/[?&]+$/, "");
+}
+
 function gwNormalizeImageUrl(url) {
     var s = String(url || "").trim();
     if (!s) return "";
@@ -411,6 +457,19 @@ function gwTryExtractDataUriFromResponse(res, mimeHint) {
             }
         }
     } catch (e) {}
+
+    // Thử res.bytes() nếu bản vBook hỗ trợ mảng byte thô
+    try {
+        if (typeof res.bytes === "function") {
+            var rawBytes = res.bytes();
+            if (rawBytes && rawBytes.length > 200) {
+                var detectedBytes = detectImageMimeFromBytes(rawBytes);
+                if (detectedBytes) {
+                    return "data:" + detectedBytes + ";base64," + byteArrayToBase64(rawBytes);
+                }
+            }
+        }
+    } catch (eBytes) {}
 
     // Đọc byte thô 1-1 qua ISO-8859-1 và kiểm tra magic bytes ảnh
     try {
@@ -483,28 +542,77 @@ function gwDownloadViaBrowserFallback(imgUrl) {
     if (typeof Engine === "undefined" || !Engine || typeof Engine.newBrowser !== "function") {
         return "";
     }
+    var cleanUrl = gwStripAlrParam(imgUrl);
+    if (!cleanUrl) return "";
     var browser = null;
     try {
         browser = Engine.newBrowser();
-        browser.launch(imgUrl, 15000);
-        var js = "(function(){"
-            + "try{"
+        browser.launch(cleanUrl, 20000);
+        var jsStart = "(function(){"
+            + "if(window.__vbGwStarted)return;"
+            + "window.__vbGwStarted=true;"
+            + "function writeOut(uri){"
+            + "  if(!uri||uri.indexOf('data:image/')!==0)return;"
+            + "  var d=document.getElementById('__vb_gw_b64');"
+            + "  if(!d){d=document.createElement('div');d.id='__vb_gw_b64';d.style.display='none';document.body.appendChild(d);}"
+            + "  d.textContent=uri;"
+            + "}"
+            + "function fromImg(img){"
+            + "  try{"
+            + "    if(!img||!img.complete||!img.naturalWidth)return false;"
+            + "    var w=img.naturalWidth,h=img.naturalHeight,maxSide=1600;"
+            + "    if(w>maxSide||h>maxSide){var sc=maxSide/Math.max(w,h);w=Math.round(w*sc);h=Math.round(h*sc);}"
+            + "    var c=document.createElement('canvas');c.width=w;c.height=h;"
+            + "    c.getContext('2d').drawImage(img,0,0,w,h);"
+            + "    writeOut(c.toDataURL('image/jpeg',0.9));"
+            + "    return true;"
+            + "  }catch(e){return false;}"
+            + "}"
+            + "function viaFetch(){"
+            + "  try{"
+            + "    if(typeof window.fetch!=='function')return;"
+            + "    window.fetch(location.href,{credentials:'include'}).then(function(r){return r.blob();}).then(function(b){"
+            + "      if(!b||b.size<200)return;"
+            + "      var fr=new FileReader();"
+            + "      fr.onloadend=function(){if(typeof fr.result==='string')writeOut(fr.result);};"
+            + "      fr.readAsDataURL(b);"
+            + "    }).catch(function(){});"
+            + "  }catch(e){}"
+            + "}"
             + "var img=document.querySelector('img');"
-            + "if(!img||!img.complete||!img.naturalWidth)return;"
-            + "var c=document.createElement('canvas');"
-            + "c.width=img.naturalWidth;c.height=img.naturalHeight;"
-            + "c.getContext('2d').drawImage(img,0,0);"
-            + "var d=document.createElement('div');"
-            + "d.id='__vb_gw_b64';d.textContent=c.toDataURL('image/jpeg',0.92);"
-            + "document.body.appendChild(d);"
+            + "if(!fromImg(img)){"
+            + "  if(img){img.addEventListener('load',function(){fromImg(img);});}"
+            + "  viaFetch();"
+            + "}"
+            + "})();";
+
+        var jsPoll = "(function(){"
+            + "var d=document.getElementById('__vb_gw_b64');"
+            + "if(d&&d.textContent&&d.textContent.indexOf('data:image/')===0)return;"
+            + "try{"
+            + "  var img=document.querySelector('img');"
+            + "  if(img&&img.complete&&img.naturalWidth){"
+            + "    var w=img.naturalWidth,h=img.naturalHeight,maxSide=1600;"
+            + "    if(w>maxSide||h>maxSide){var sc=maxSide/Math.max(w,h);w=Math.round(w*sc);h=Math.round(h*sc);}"
+            + "    var c=document.createElement('canvas');c.width=w;c.height=h;"
+            + "    c.getContext('2d').drawImage(img,0,0,w,h);"
+            + "    var uri=c.toDataURL('image/jpeg',0.9);"
+            + "    if(uri.indexOf('data:image/')===0){"
+            + "      if(!d){d=document.createElement('div');d.id='__vb_gw_b64';d.style.display='none';document.body.appendChild(d);}"
+            + "      d.textContent=uri;"
+            + "    }"
+            + "  }"
             + "}catch(e){}"
             + "})();";
-        var doc = browser.callJs(js, 1500);
-        if (doc) {
-            var el = doc.select("#__vb_gw_b64");
-            var val = el ? String(el.text() || "").trim() : "";
-            if (val.indexOf("data:image/") === 0) {
-                return val;
+
+        for (var attempt = 0; attempt < 6; attempt++) {
+            var doc = browser.callJs(attempt === 0 ? jsStart : jsPoll, 1200);
+            if (doc) {
+                var el = doc.select("#__vb_gw_b64");
+                var val = el ? String(el.text() || "").trim() : "";
+                if (val.indexOf("data:image/") === 0) {
+                    return val;
+                }
             }
         }
     } catch (e) {
@@ -515,29 +623,43 @@ function gwDownloadViaBrowserFallback(imgUrl) {
 }
 
 function gwDeleteConversationBestEffort(tokens, cid, cookieStr) {
-    if (!cid || !tokens || !tokens.snlm0e) return;
-    try {
-        var reqId = String(Math.floor(100000 + Math.random() * 899999));
-        var url = GW_BATCH_URL
-            + "?rpcids=GzXR5e"
-            + "&source-path=%2Fapp"
-            + "&bl=" + encodeURIComponent(tokens.bl)
-            + (tokens.fsid ? ("&f.sid=" + encodeURIComponent(tokens.fsid)) : "")
-            + "&hl=" + encodeURIComponent(tokens.hl)
-            + "&_reqid=" + reqId
-            + "&rt=c";
-        var fReq = JSON.stringify([[["GzXR5e", JSON.stringify([cid]), null, "generic"]]]);
-        var body = "f.req=" + encodeURIComponent(fReq) + "&at=" + encodeURIComponent(tokens.snlm0e) + "&";
-        fetch(url, {
-            method: "POST",
-            headers: gwBuildHeaders({
-                "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
-                "X-Same-Domain": "1"
-            }, cookieStr),
-            timeout: 15000,
-            body: body
-        });
-    } catch (e) {}
+    var cleanCid = cid ? String(cid).trim() : "";
+    if (!cleanCid || !tokens || !tokens.snlm0e) return false;
+    for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+            var reqId = String(Math.floor(100000 + Math.random() * 899999));
+            var url = GW_BATCH_URL
+                + "?rpcids=GzXR5e"
+                + "&source-path=%2Fapp"
+                + "&bl=" + encodeURIComponent(tokens.bl)
+                + (tokens.fsid ? ("&f.sid=" + encodeURIComponent(tokens.fsid)) : "")
+                + "&hl=" + encodeURIComponent(tokens.hl)
+                + "&_reqid=" + reqId
+                + "&rt=c";
+            var fReq = JSON.stringify([[["GzXR5e", JSON.stringify([cleanCid]), null, "generic"]]]);
+            var body = "f.req=" + encodeURIComponent(fReq) + "&at=" + encodeURIComponent(tokens.snlm0e) + "&";
+            var res = fetch(url, {
+                method: "POST",
+                headers: gwBuildHeaders({
+                    "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
+                    "X-Same-Domain": "1"
+                }, cookieStr),
+                timeout: 15000,
+                body: body
+            });
+            if (res && res.ok) {
+                var txt = "";
+                try { txt = String(res.text() || ""); } catch (eTxt) {}
+                if (txt.indexOf("wrb.fr") !== -1) {
+                    return true;
+                }
+            }
+        } catch (e) {}
+        if (attempt === 0) {
+            try { if (typeof sleep === "function") sleep(800); } catch (eSleep) {}
+        }
+    }
+    return false;
 }
 
 function generateWithGeminiWeb(promptText, ratio, styleText) {
@@ -622,17 +744,28 @@ function generateWithGeminiWeb(promptText, ratio, styleText) {
     if (dl.ok && dl.dataUri) {
         imgSrc = dl.dataUri;
     } else {
-        var browserUri = gwDownloadViaBrowserFallback(dl.finalUrl || normalizedUrl);
+        var candidateUrl = gwStripAlrParam(dl.finalUrl || normalizedUrl);
+        var browserUri = gwDownloadViaBrowserFallback(candidateUrl);
+        if (!browserUri && candidateUrl !== normalizedUrl) {
+            browserUri = gwDownloadViaBrowserFallback(normalizedUrl);
+        }
         if (browserUri) {
             imgSrc = browserUri;
         } else {
-            imgSrc = dl.finalUrl || normalizedUrl;
+            imgSrc = candidateUrl || normalizedUrl;
         }
     }
 
-    // Chỉ xóa đoạn chat nếu đã nhúng thành công Base64 (nếu dùng link trực tiếp thì giữ lại để ảnh không chết)
-    if (autoDelete && parsed.cid && imgSrc.indexOf("data:image/") === 0) {
-        gwDeleteConversationBestEffort(tokens, parsed.cid, cookieStr);
+    // Chỉ xóa đoạn chat nếu đã lưu hẳn ảnh (Base64) thành công để ảnh không bị chết
+    var isEmbedded = imgSrc.indexOf("data:image/") === 0;
+    var historyNote = "";
+    if (autoDelete && parsed.cid) {
+        if (isEmbedded) {
+            var deleted = gwDeleteConversationBestEffort(tokens, parsed.cid, cookieStr);
+            historyNote = deleted ? " · Đã xóa lịch sử" : " · Không xóa được lịch sử";
+        } else {
+            historyNote = " · Chưa lưu ảnh nên giữ lịch sử";
+        }
     }
 
     var elapsed = Math.max(1, Math.round((new Date().getTime() - started) / 1000));
@@ -641,7 +774,7 @@ function generateWithGeminiWeb(promptText, ratio, styleText) {
         dimText = primary.dims[0] + "x" + primary.dims[1] + " · ";
     }
     var md = "![Ảnh minh họa](" + imgSrc + ")\n\n"
-        + "`" + dimText + "Gemini Web · " + ratio + " · " + elapsed + "s`";
+        + "`" + dimText + "Gemini Web · " + ratio + " · " + elapsed + "s" + historyNote + "`";
     ai.emitToken(md);
     return Response.success("");
 }
